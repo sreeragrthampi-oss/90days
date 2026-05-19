@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>90-Day Thriller — Sreerag's Challenge</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root {
+  --bg:      #f5f0e8;
+  --bg2:     #eee8d8;
+  --bg3:     #e4dcc8;
+  --surface: #faf7f2;
+  --border:  rgba(139,119,90,0.18);
+  --border2: rgba(139,119,90,0.32);
+  --text:    #2c2416;
+  --muted:   #7a6a52;
+  --faint:   #b0a088;
+  --gold:    #8b6914;
+  --gold2:   #b8891a;
+  --ink:     #3d3020;
+  --green:   #3a7a52;
+  --blue:    #2e6a9e;
+  --amber:   #c47a1a;
+  --serif:   'Playfair Display', Georgia, serif;
+  --mono:    'JetBrains Mono', monospace;
+  --sans:    'DM Sans', sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:15px}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-weight:300;min-height:100vh;line-height:1.6}
+.shell{max-width:900px;margin:0 auto;padding:2rem 1.5rem 4rem}
+
+.header{border-bottom:1px solid var(--border2);padding-bottom:1.5rem;margin-bottom:1.5rem;display:grid;grid-template-columns:1fr auto;gap:1rem;align-items:end}
+.day-label{font-family:var(--mono);font-size:.65rem;color:var(--gold);letter-spacing:.14em;text-transform:uppercase;margin-bottom:.3rem}
+.day-big{font-family:var(--serif);font-size:3rem;font-weight:400;color:var(--ink);line-height:1}
+.day-date{font-family:var(--mono);font-size:.65rem;color:var(--muted);margin-top:.4rem}
+.header-right{text-align:right}
+.live-clock{font-family:var(--mono);font-size:1.5rem;font-weight:500;color:var(--gold2);letter-spacing:.04em}
+.live-greeting{font-size:.72rem;color:var(--muted);margin-top:.2rem;font-style:italic}
+
+.tagline-bar{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--gold2);padding:.75rem 1rem;margin-bottom:1.75rem;font-family:var(--serif);font-style:italic;font-size:.88rem;color:var(--muted);line-height:1.6;border-radius:0 6px 6px 0}
+
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:1rem}
+.metric{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:1rem;text-align:center}
+.metric-num{font-family:var(--mono);font-size:1.8rem;font-weight:500;color:var(--ink);line-height:1;display:block}
+.metric-lbl{font-size:.62rem;color:var(--faint);text-transform:uppercase;letter-spacing:.08em;margin-top:4px;display:block}
+.progress-wrap{height:3px;background:var(--bg3);border-radius:2px;overflow:hidden;margin-bottom:.4rem}
+.progress-fill{height:100%;background:var(--gold2);border-radius:2px;transition:width .4s ease;width:0%}
+.progress-label{font-family:var(--mono);font-size:.62rem;color:var(--faint);text-align:right;margin-bottom:1.75rem}
+
+.sec{font-family:var(--mono);font-size:.62rem;color:var(--gold);letter-spacing:.12em;text-transform:uppercase;margin:1.75rem 0 .75rem;display:flex;align-items:center;gap:.75rem}
+.sec::after{content:'';flex:1;height:1px;background:var(--border2)}
+
+.block{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1.25rem;margin-bottom:.75rem}
+.block-sub{font-size:.75rem;color:var(--muted);font-style:italic;margin-bottom:1rem;line-height:1.5}
+
+.checklist{display:flex;flex-direction:column;gap:3px}
+.check-item{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:6px;cursor:pointer;transition:background .12s;user-select:none}
+.check-item:hover{background:var(--bg2)}
+.check-item input[type=checkbox]{width:14px;height:14px;cursor:pointer;flex-shrink:0;accent-color:var(--gold2)}
+.check-label{font-size:.85rem;color:var(--text);flex:1;transition:color .2s}
+.check-label.done{color:var(--faint);text-decoration:line-through}
+.check-time{font-family:var(--mono);font-size:.62rem;color:var(--faint);flex-shrink:0}
+
+.chime-item{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:6px;margin-bottom:3px}
+.chime-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.chime-q{font-size:.8rem;color:var(--muted);flex:1;font-style:italic}
+.chime-hr{font-family:var(--mono);font-size:.62rem;color:var(--faint)}
+.chime-now{background:rgba(139,105,20,.08);border:1px solid rgba(139,105,20,.2)}
+.chime-now .chime-q{color:var(--gold2)}
+
+.journal-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:1rem}
+.j-col{display:flex;flex-direction:column;gap:5px}
+.j-lbl{font-family:var(--mono);font-size:.6rem;color:var(--gold);text-transform:uppercase;letter-spacing:.1em}
+.j-area,.story-area,.goals-area{width:100%;background:var(--bg2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:var(--sans);font-size:.82rem;padding:8px 10px;resize:vertical;min-height:90px;line-height:1.6;outline:none;transition:border-color .15s;font-weight:300}
+.j-area:focus,.story-area:focus,.goals-area:focus{border-color:var(--gold2);background:var(--surface)}
+.j-area::placeholder,.story-area::placeholder,.goals-area::placeholder{color:var(--faint);font-style:italic}
+.story-area{font-family:var(--serif);font-size:.92rem;min-height:110px}
+.goals-area{font-family:var(--mono);font-size:.78rem;min-height:72px}
+
+.affirmation-box{background:var(--bg2);border:1px solid var(--border);border-left:3px solid var(--blue);border-radius:0 6px 6px 0;padding:.85rem 1rem;font-family:var(--serif);font-style:italic;font-size:.9rem;color:var(--muted);cursor:pointer;transition:color .2s,background .2s;margin-top:.5rem}
+.affirmation-box:hover{color:var(--ink);background:var(--bg3)}
+.affirmation-hint{font-family:var(--sans);font-size:.62rem;color:var(--faint);margin-top:4px;text-align:right}
+
+.score-box{display:flex;align-items:center;gap:1.5rem;padding:1.25rem;background:var(--bg2);border-radius:8px}
+.score-num{font-family:var(--serif);font-size:3.5rem;font-weight:600;color:var(--gold2);line-height:1;min-width:80px}
+.score-verdict{font-size:.95rem;color:var(--ink);font-weight:400;margin-bottom:4px}
+.score-sub{font-size:.72rem;color:var(--muted);font-style:italic}
+
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:1.5rem}
+.btn{font-family:var(--mono);font-size:.7rem;letter-spacing:.06em;padding:8px 18px;border-radius:6px;border:1px solid var(--border2);background:var(--surface);color:var(--muted);cursor:pointer;transition:all .15s;text-transform:uppercase}
+.btn:hover{background:var(--bg2);border-color:var(--gold2);color:var(--gold)}
+.btn-primary{border-color:var(--gold2);color:var(--gold)}
+.btn-primary:hover{background:rgba(139,105,20,.08)}
+
+.footer-quote{margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--border);font-family:var(--serif);font-style:italic;font-size:.9rem;color:var(--faint);text-align:center;line-height:1.8;transition:opacity .5s}
+.divider{border:none;border-top:1px solid var(--border);margin:1rem 0}
+.field-lbl{font-size:.65rem;color:var(--muted);font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
+
+.toast{position:fixed;bottom:2rem;right:2rem;background:var(--surface);border:1px solid var(--gold2);color:var(--gold);font-family:var(--mono);font-size:.7rem;padding:10px 18px;border-radius:6px;opacity:0;transform:translateY(8px);transition:all .3s;pointer-events:none;z-index:100;letter-spacing:.05em}
+.toast.show{opacity:1;transform:translateY(0)}
+
+@media(max-width:600px){
+  .metrics{grid-template-columns:repeat(2,1fr)}
+  .journal-grid{grid-template-columns:1fr}
+  .day-big{font-size:2.2rem}
+  .header{grid-template-columns:1fr}
+  .header-right{text-align:left;margin-top:.5rem}
+  .shell{padding:1.25rem 1rem 3rem}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<div class="header">
+  <div>
+    <div class="day-label">90-Day Thriller · Sreerag's Challenge</div>
+    <div class="day-big" id="day-big">Day 1</div>
+    <div class="day-date" id="day-date">—</div>
+  </div>
+  <div class="header-right">
+    <div class="live-clock" id="live-clock">00:00:00</div>
+    <div class="live-greeting" id="live-greeting">—</div>
+  </div>
+</div>
+
+<div class="tagline-bar" id="tagline">"Every hour is a chapter. Every day is an episode. Life worth remembering is life worth recording."</div>
+
+<div class="metrics">
+  <div class="metric"><span class="metric-num" id="m-streak">1</span><span class="metric-lbl">Day streak</span></div>
+  <div class="metric"><span class="metric-num" id="m-done">0</span><span class="metric-lbl">Tasks done</span></div>
+  <div class="metric"><span class="metric-num" id="m-pct">0%</span><span class="metric-lbl">Complete</span></div>
+  <div class="metric"><span class="metric-num" id="m-score" style="color:var(--gold2)">—</span><span class="metric-lbl">Thriller score</span></div>
+</div>
+<div class="progress-wrap"><div class="progress-fill" id="progress-fill"></div></div>
+<div class="progress-label" id="progress-label">0 of 0 tasks</div>
+
+<div class="sec">Morning ritual · 4:00 – 5:15 am</div>
+<div class="block">
+  <div class="block-sub">The day is decided before sunrise. These are non-negotiable.</div>
+  <div class="checklist">
+    <label class="check-item"><input type="checkbox" data-g="m"><span class="check-label">Wake at 4:00 am</span><span class="check-time">4:00</span></label>
+    <label class="check-item"><input type="checkbox" data-g="m"><span class="check-label">Write today's 3 must-wins</span><span class="check-time">4:10</span></label>
+    <label class="check-item"><input type="checkbox" data-g="m"><span class="check-label">Visualisation — see the day unfold (5 min)</span><span class="check-time">4:18</span></label>
+    <label class="check-item"><input type="checkbox" data-g="m"><span class="check-label">Affirmations — speak them aloud</span><span class="check-time">4:25</span></label>
+    <label class="check-item"><input type="checkbox" data-g="m"><span class="check-label">Opening sadhana — asana + pranayama</span><span class="check-time">4:35</span></label>
+    <label class="check-item"><input type="checkbox" data-g="m"><span class="check-label">Leave for yoga class / NYG by 5:15 am</span><span class="check-time">5:15</span></label>
+  </div>
+  <div class="divider"></div>
+  <div class="field-lbl">Today's 3 must-wins</div>
+  <textarea class="goals-area" id="goals-area" placeholder="1. &#10;2. &#10;3. "></textarea>
+  <div class="affirmation-box" id="affirmation-box" onclick="cycleAffirmation()">"I am disciplined, alive, and purposeful. My sadhana is my foundation. My story is worth telling."</div>
+  <div class="affirmation-hint">tap to cycle affirmation</div>
+</div>
+
+<div class="sec">Sadhana block · post-return</div>
+<div class="block">
+  <div class="block-sub">3 hours total across the day. Meditation gets the longest unbroken slot. Minimum 30 min on hard days — never zero.</div>
+  <div class="checklist">
+    <label class="check-item"><input type="checkbox" data-g="s"><span class="check-label">Asana — full sequence</span><span class="check-time">~45 min</span></label>
+    <label class="check-item"><input type="checkbox" data-g="s"><span class="check-label">Pranayama — full sequence</span><span class="check-time">~30 min</span></label>
+    <label class="check-item"><input type="checkbox" data-g="s"><span class="check-label">Energy healing</span><span class="check-time">~30 min</span></label>
+    <label class="check-item"><input type="checkbox" data-g="s"><span class="check-label">Meditation — unbroken sit</span><span class="check-time">~60 min</span></label>
+    <label class="check-item"><input type="checkbox" data-g="s"><span class="check-label">TTC video — yoga skill study (one segment)</span><span class="check-time">~30 min</span></label>
+    <label class="check-item"><input type="checkbox" data-g="s"><span class="check-label">Zettelkasten — one insight captured</span><span class="check-time">~10 min</span></label>
+  </div>
+</div>
+
+<div class="sec">Work block · deep + operational</div>
+<div class="block">
+  <div class="block-sub">Must first. Then should. Then nice. Never reverse this order.</div>
+  <div class="checklist">
+    <label class="check-item"><input type="checkbox" data-g="w"><span class="check-label">True Wisdom newsletter — write or plan (weekly)</span><span class="check-time">must</span></label>
+    <label class="check-item"><input type="checkbox" data-g="w"><span class="check-label">MSc research — one focused session</span><span class="check-time">should</span></label>
+    <label class="check-item"><input type="checkbox" data-g="w"><span class="check-label">NYG CRM / PWA — build, fix or review</span><span class="check-time">nice</span></label>
+    <label class="check-item"><input type="checkbox" data-g="w"><span class="check-label">AI course — one lesson or implementation</span><span class="check-time">nice</span></label>
+  </div>
+</div>
+
+<div class="sec">Hourly awareness chimes</div>
+<div class="block">
+  <div class="block-sub">"Am I living this hour — or just passing through it?" One pause. One breath. Return.</div>
+  <div id="chime-list"></div>
+</div>
+
+<div class="sec">Night reflection · by 9:00 pm</div>
+<div class="block">
+  <div class="block-sub">Three columns. Three worlds. One story. Lights out by 9:30.</div>
+  <div class="journal-grid">
+    <div class="j-col">
+      <div class="j-lbl">My story today</div>
+      <textarea class="j-area" id="j-self" placeholder="The twist. The tension. The win. What actually happened..."></textarea>
+    </div>
+    <div class="j-col">
+      <div class="j-lbl">Kerala pulse</div>
+      <textarea class="j-area" id="j-kerala" placeholder="VD Satheeshan govt — what moved today..."></textarea>
+    </div>
+    <div class="j-col">
+      <div class="j-lbl">World dispatch</div>
+      <textarea class="j-area" id="j-world" placeholder="EU or USA — one story worth knowing..."></textarea>
+    </div>
+  </div>
+  <div class="divider"></div>
+  <div class="field-lbl">Today's story — in your own voice</div>
+  <div style="font-size:.75rem;color:var(--muted);font-style:italic;margin-bottom:8px;line-height:1.5">Tell it like a scene. The detail that made today real. Future-you is reading this in 2035.</div>
+  <textarea class="story-area" id="j-story" placeholder="It began when..."></textarea>
+  <div class="divider"></div>
+  <div class="checklist">
+    <label class="check-item"><input type="checkbox" data-g="n"><span class="check-label">Read — fiction or non-fiction (20 min)</span></label>
+    <label class="check-item"><input type="checkbox" data-g="n"><span class="check-label">Tomorrow's sadhana start time decided and written</span></label>
+    <label class="check-item"><input type="checkbox" data-g="n"><span class="check-label">Phone down. Lights out by 9:30 pm</span></label>
+  </div>
+</div>
+
+<div class="sec">Thriller score</div>
+<div class="block">
+  <div class="score-box">
+    <div class="score-num" id="score-big">—</div>
+    <div>
+      <div class="score-verdict" id="score-verdict">Complete your day to unlock your score.</div>
+      <div class="score-sub">Tasks + story written + news logged = episode rating</div>
+    </div>
+  </div>
+</div>
+
+<div class="btn-row">
+  <button class="btn btn-primary" onclick="saveDay()">Save today</button>
+  <button class="btn" onclick="exportXLS()">Download XLS</button>
+  <button class="btn" onclick="resetDay()">Reset day</button>
+</div>
+
+<div class="footer-quote" id="footer-quote">"The question is not whether you did enough.<br>The question is: did today become a story worth telling?"</div>
+
+</div>
+<div class="toast" id="toast">Saved.</div>
+
+<script>
+const KEY='thriller90_v2';
+const AFFIRMATIONS=[
+  "I am disciplined, alive, and purposeful. My sadhana is my foundation. My story is worth telling.",
+  "I wake before the world. I practice before I produce. I am a student of life first.",
+  "Every hour is sacred. Every moment is material. I am the author of this adventure.",
+  "I am a devoted disciple and a powerful teacher. Both are true. Both matter.",
+  "My consistency is my identity. What I do daily defines who I am becoming.",
+  "I cherish the texture of this day. Nothing is too small to notice.",
+  "I am building something rare — a life of practice, purpose, and presence.",
+  "I teach what I live. I live what I study. I study what I love.",
+  "The thriller is real. The tension is real. The hero is me.",
+  "I do not negotiate in the morning. The decision was made last night.",
+];
+const QUOTES=[
+  "Every hour is a chapter. Every day is an episode. Life worth remembering is life worth recording.",
+  "Rorschach never missed a day. The journal is the practice.",
+  "The aliveness you seek is already here — in this hour.",
+  "Cherish the texture. Write the moments. Connect the stories.",
+  "A child plays fully. A sadhaka practices daily. You are both.",
+  "Did today become a story worth telling?",
+  "Life is not what happens — it is what you notice, and what you write down.",
+];
+const CHIME_QS=[
+  "Am I here — or just passing through?",
+  "What is this hour teaching me?",
+  "One breath. What matters right now?",
+  "Am I living — or just managing?",
+  "What story is this hour writing?",
+  "Presence. Purpose. Practice.",
+  "Notice something beautiful before this hour ends.",
+  "What would the best version of me do next?",
+  "Is the sadhaka in me present right now?",
+  "What moment from today deserves to be remembered?",
+  "Am I connected to why I started this?",
+  "The plot thickens. What happens next?",
+];
+const HOURS=[5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21];
+let affIdx=0;
+
+function loadData(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return{}}}
+function saveData(d){try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}
+function todayKey(){return new Date().toISOString().slice(0,10)}
+function getDayNum(){const d=loadData();if(!d.startDate)return 1;const diff=Math.floor((Date.now()-new Date(d.startDate).getTime())/86400000);return Math.min(Math.max(diff+1,1),90)}
+function allBoxes(){return Array.from(document.querySelectorAll('input[type=checkbox]'))}
+
+function updateMeters(){
+  const boxes=allBoxes();
+  const done=boxes.filter(b=>b.checked).length;
+  const total=boxes.length;
+  const pct=total?Math.round(done/total*100):0;
+  document.getElementById('m-done').textContent=done;
+  document.getElementById('m-pct').textContent=pct+'%';
+  document.getElementById('m-streak').textContent=loadData().streak||1;
+  document.getElementById('progress-fill').style.width=pct+'%';
+  document.getElementById('progress-label').textContent=done+' of '+total+' tasks';
+  const story=(document.getElementById('j-story').value||'').trim();
+  const kerala=(document.getElementById('j-kerala').value||'').trim();
+  const world=(document.getElementById('j-world').value||'').trim();
+  const nb=(kerala.length>15?10:0)+(world.length>15?10:0);
+  const sb=story.length>40?15:story.length>10?8:0;
+  const score=Math.min(Math.round(pct*.75+nb+sb),100);
+  document.getElementById('m-score').textContent=score||'—';
+  document.getElementById('score-big').textContent=score||'—';
+  let verdict='',color='';
+  if(score>=90){verdict='Legendary episode. Rorschach approves.';color='var(--green)'}
+  else if(score>=75){verdict='Strong chapter. The plot thickens.';color='var(--gold2)'}
+  else if(score>=55){verdict='Solid mid-act. The hero pushes on.';color='var(--blue)'}
+  else if(score>=30){verdict='Slow scene. Tomorrow the hero recovers.';color='var(--amber)'}
+  else if(score>0){verdict='Opening scene. The story is beginning.';color='var(--muted)'}
+  else{verdict='Complete your day to unlock your score.';color='var(--faint)'}
+  const vEl=document.getElementById('score-verdict');
+  vEl.textContent=verdict;vEl.style.color=color;
+}
+
+function renderClock(){
+  const now=new Date();
+  const h=now.getHours(),m=now.getMinutes(),s=now.getSeconds();
+  document.getElementById('live-clock').textContent=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+  const greets=['The night is still yours.','Brahma muhurta — the sacred hour.','The practice continues.','Morning momentum.','Midday — stay the course.','Afternoon — the work block.','Evening — wind down begins.','Reflection hour. Write it down.','Lights out soon. Rest is practice too.'];
+  const gi=h<5?0:h<6?1:h<9?2:h<12?3:h<14?4:h<17?5:h<19?6:h<21?7:8;
+  document.getElementById('live-greeting').textContent=greets[gi];
+  renderChimes(h,m);
+}
+
+function renderChimes(ch,cm){
+  const list=document.getElementById('chime-list');
+  if(!list)return;
+  list.innerHTML='';
+  const now=ch*60+cm;
+  HOURS.forEach((h,i)=>{
+    const hm=h*60;
+    const past=now>hm+10;
+    const active=now>=hm-3&&now<=hm+10;
+    const ampm=h>=12?'pm':'am';
+    const hh=h%12||12;
+    const div=document.createElement('div');
+    div.className='chime-item'+(active?' chime-now':'');
+    const dot=past?'var(--green)':active?'var(--gold2)':'var(--faint)';
+    div.innerHTML='<div class="chime-dot" style="background:'+dot+'"></div><div class="chime-q">'+CHIME_QS[i%CHIME_QS.length]+'</div><div class="chime-hr">'+hh+':00 '+ampm+'</div>';
+    list.appendChild(div);
+  });
+}
+
+function renderDate(){
+  document.getElementById('day-big').textContent='Day '+getDayNum();
+  document.getElementById('day-date').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+}
+
+function cycleAffirmation(){
+  affIdx=(affIdx+1)%AFFIRMATIONS.length;
+  document.getElementById('affirmation-box').textContent='"'+AFFIRMATIONS[affIdx]+'"';
+}
+
+function loadTodayState(){
+  const data=loadData();
+  const today=data[todayKey()]||{};
+  const boxes=allBoxes();
+  (today.checks||[]).forEach((v,i)=>{
+    if(!boxes[i])return;
+    boxes[i].checked=v;
+    const lbl=boxes[i].closest('.check-item').querySelector('.check-label');
+    if(lbl)lbl.classList.toggle('done',v);
+  });
+  const map={goalsarea:'goals','j-self':'jSelf','j-kerala':'jKerala','j-world':'jWorld','j-story':'jStory'};
+  Object.entries(map).forEach(([id,field])=>{
+    const el=document.getElementById(id);
+    if(el&&today[field])el.value=today[field];
+  });
+  updateMeters();
+}
+
+function saveDay(){
+  const data=loadData();
+  const key=todayKey();
+  if(!data.startDate)data.startDate=key;
+  const boxes=allBoxes();
+  if(boxes.every(b=>b.checked)&&data.lastStreakDate!==key){
+    data.streak=(data.streak||0)+1;
+    data.lastStreakDate=key;
+  }
+  data[key]={
+    checks:boxes.map(b=>b.checked),
+    goals:document.getElementById('goals-area').value,
+    jSelf:document.getElementById('j-self').value,
+    jKerala:document.getElementById('j-kerala').value,
+    jWorld:document.getElementById('j-world').value,
+    jStory:document.getElementById('j-story').value,
+    score:parseInt(document.getElementById('score-big').textContent)||0,
+    savedAt:new Date().toISOString(),
+  };
+  saveData(data);
+  showToast('Day '+getDayNum()+' saved.');
+  updateMeters();
+}
+
+function resetDay(){
+  if(!confirm('Reset today\'s entries?'))return;
+  const data=loadData();
+  delete data[todayKey()];
+  saveData(data);
+  allBoxes().forEach(b=>{b.checked=false;const lbl=b.closest('.check-item').querySelector('.check-label');if(lbl)lbl.classList.remove('done')});
+  ['goals-area','j-self','j-kerala','j-world','j-story'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=''});
+  updateMeters();
+}
+
+function exportXLS(){
+  const data=loadData();
+  const rows=[['Day','Date','Score','Tasks Done','Goals','My Story','Kerala Pulse','World Dispatch','Full Story']];
+  let n=1;
+  Object.keys(data).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).sort().forEach(k=>{
+    const d=data[k];const checks=d.checks||[];
+    rows.push([n++,k,d.score||0,checks.filter(Boolean).length+'/'+checks.length,d.goals||'',d.jSelf||'',d.jKerala||'',d.jWorld||'',d.jStory||'']);
+  });
+  if(rows.length===1)rows.push([1,todayKey(),0,'0/17','','','','','']);
+  const ws=XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols']=[{wch:5},{wch:12},{wch:7},{wch:10},{wch:28},{wch:32},{wch:28},{wch:28},{wch:50}];
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'90-Day Thriller');
+  XLSX.writeFile(wb,'90day_thriller_log.xlsx');
+}
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+allBoxes().forEach(cb=>{
+  cb.addEventListener('change',function(){
+    const lbl=this.closest('.check-item').querySelector('.check-label');
+    if(lbl)lbl.classList.toggle('done',this.checked);
+    updateMeters();
+  });
+});
+['goals-area','j-self','j-kerala','j-world','j-story'].forEach(id=>{
+  const el=document.getElementById(id);if(el)el.addEventListener('input',updateMeters);
+});
+
+const qEl=document.getElementById('footer-quote');
+let qi=Math.floor(Math.random()*QUOTES.length);
+qEl.style.transition='opacity .5s';
+setInterval(()=>{qi=(qi+1)%QUOTES.length;qEl.style.opacity='0';setTimeout(()=>{qEl.innerHTML='"'+QUOTES[qi]+'"';qEl.style.opacity='1'},500)},12000);
+
+renderDate();renderClock();loadTodayState();
+setInterval(renderClock,1000);setInterval(renderDate,60000);
+</script>
+</body>
+</html>
